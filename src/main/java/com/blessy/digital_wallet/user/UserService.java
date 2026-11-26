@@ -2,6 +2,7 @@ package com.blessy.digital_wallet.user;
 
 import com.blessy.digital_wallet.common.exception.DuplicateResourceException;
 import com.blessy.digital_wallet.common.exception.ResourceNotFoundException;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -11,9 +12,11 @@ import java.util.List;
 public class UserService {
 
     private final UserRepository userRepository;
+    private final PasswordEncoder passwordEncoder;
 
-    public UserService(UserRepository userRepository) {
+    public UserService(UserRepository userRepository, PasswordEncoder passwordEncoder) {
         this.userRepository = userRepository;
+        this.passwordEncoder = passwordEncoder;
     }
 
     @Transactional
@@ -21,7 +24,12 @@ public class UserService {
         if (userRepository.existsByEmail(request.email())) {
             throw new DuplicateResourceException("Email already registered: " + request.email());
         }
-        User user = new User(request.fullName(), request.email());
+        User user = new User(
+                request.fullName(),
+                request.email(),
+                passwordEncoder.encode(request.password()),
+                Role.USER
+        );
         User saved = userRepository.save(user);
         return UserResponse.from(saved);
     }
