@@ -2,6 +2,7 @@ package com.blessy.digital_wallet.user;
 
 import com.blessy.digital_wallet.common.exception.DuplicateResourceException;
 import com.blessy.digital_wallet.common.exception.ResourceNotFoundException;
+import com.blessy.digital_wallet.security.CurrentUserService;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -13,10 +14,15 @@ public class UserService {
 
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
+    private final CurrentUserService currentUserService;
 
-    public UserService(UserRepository userRepository, PasswordEncoder passwordEncoder) {
+
+    public UserService(UserRepository userRepository,
+                       PasswordEncoder passwordEncoder,CurrentUserService currentUserService) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
+        this.currentUserService = currentUserService;
+
     }
 
     @Transactional
@@ -47,5 +53,10 @@ public class UserService {
                 .stream()
                 .map(UserResponse::from)
                 .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public UserResponse getCurrentUser() {
+        return UserResponse.from(currentUserService.getCurrentUser());
     }
 }
