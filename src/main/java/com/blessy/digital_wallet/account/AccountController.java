@@ -28,7 +28,7 @@ public class AccountController {
     }
 
     @GetMapping
-    public List<AccountResponse> getAccountsByOwner(@RequestParam Long ownerId) {
-        return accountService.getAccountsByOwner(ownerId);
+    public List<AccountResponse> getMyAccounts() {
+        return accountService.getMyAccounts();
     }
 }

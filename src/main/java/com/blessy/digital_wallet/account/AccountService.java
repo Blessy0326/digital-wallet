@@ -1,8 +1,9 @@
 package com.blessy.digital_wallet.account;
 
+import com.blessy.digital_wallet.common.exception.AccessDeniedException;
 import com.blessy.digital_wallet.common.exception.ResourceNotFoundException;
+import com.blessy.digital_wallet.security.CurrentUserService;
 import com.blessy.digital_wallet.user.User;
-import com.blessy.digital_wallet.user.UserRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -13,17 +14,17 @@ import java.util.UUID;
 public class AccountService {
 
     private final AccountRepository accountRepository;
-    private final UserRepository userRepository;
+    private final CurrentUserService currentUserService;
 
-    public AccountService(AccountRepository accountRepository, UserRepository userRepository) {
+    public AccountService(AccountRepository accountRepository,
+                          CurrentUserService currentUserService) {
         this.accountRepository = accountRepository;
-        this.userRepository = userRepository;
+        this.currentUserService = currentUserService;
     }
 
     @Transactional
     public AccountResponse createAccount(CreateAccountRequest request) {
-        User owner = userRepository.findById(request.ownerId())
-                .orElseThrow(() -> new ResourceNotFoundException("User not found: " + request.ownerId()));
+        User owner = currentUserService.getCurrentUser();
 
         Account account = new Account(generateAccountNumber(), owner, request.currency());
         Account saved = accountRepository.save(account);
@@ -34,18 +35,29 @@ public class AccountService {
     public AccountResponse getAccount(Long id) {
         Account account = accountRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Account not found: " + id));
+
+        checkOwnership(account);
         return AccountResponse.from(account);
     }
 
     @Transactional(readOnly = true)
-    public List<AccountResponse> getAccountsByOwner(Long ownerId) {
-        if (!userRepository.existsById(ownerId)) {
-            throw new ResourceNotFoundException("User not found: " + ownerId);
-        }
-        return accountRepository.findByOwnerId(ownerId)
+    public List<AccountResponse> getMyAccounts() {
+        User currentUser = currentUserService.getCurrentUser();
+
+        return accountRepository.findByOwnerId(currentUser.getId())
                 .stream()
                 .map(AccountResponse::from)
                 .toList();
+    }
+
+    private void checkOwnership(Account account) {
+        if (currentUserService.isAdmin()) {
+            return;
+        }
+        User currentUser = currentUserService.getCurrentUser();
+        if (!account.getOwner().getId().equals(currentUser.getId())) {
+            throw new AccessDeniedException("You do not have access to this account");
+        }
     }
 
     private String generateAccountNumber() {
