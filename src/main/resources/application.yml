@@ -5,6 +5,9 @@ spring:
     active: dev
   jpa:
     open-in-view: false
+jwt:
+  secret: ${JWT_SECRET:ZmFrZS1kZXYtc2VjcmV0LWtleS1hdC1sZWFzdC0zMi1ieXRlcy1sb25n}
+  expiration-minutes: 60
 
 server:
   port: 8080
