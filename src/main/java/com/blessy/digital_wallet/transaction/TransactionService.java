@@ -2,6 +2,7 @@ package com.blessy.digital_wallet.transaction;
 
 import com.blessy.digital_wallet.account.Account;
 import com.blessy.digital_wallet.account.AccountRepository;
+import com.blessy.digital_wallet.account.AccountService;
 import com.blessy.digital_wallet.common.exception.InvalidOperationException;
 import com.blessy.digital_wallet.common.exception.ResourceNotFoundException;
 import org.springframework.data.domain.Page;
@@ -14,11 +15,14 @@ public class TransactionService {
 
     private final AccountRepository accountRepository;
     private final TransactionRepository transactionRepository;
+    private final AccountService accountService;
 
     public TransactionService(AccountRepository accountRepository,
-                              TransactionRepository transactionRepository) {
+                              TransactionRepository transactionRepository,
+                              AccountService accountService) {
         this.accountRepository = accountRepository;
         this.transactionRepository = transactionRepository;
+        this.accountService = accountService;
     }
 
     @Transactional
@@ -57,9 +61,8 @@ public class TransactionService {
 
     @Transactional(readOnly = true)
     public Page<TransactionResponse> getTransactions(Long accountId, Pageable pageable) {
-        if (!accountRepository.existsById(accountId)) {
-            throw new ResourceNotFoundException("Account not found: " + accountId);
-        }
+        findAccount(accountId);
+
         return transactionRepository
                 .findByAccountIdOrderByCreatedAtDesc(accountId, pageable)
                 .map(TransactionResponse::from);
@@ -109,7 +112,9 @@ public class TransactionService {
     }
 
     private Account findAccount(Long accountId) {
-        return accountRepository.findById(accountId)
+        Account account = accountRepository.findById(accountId)
                 .orElseThrow(() -> new ResourceNotFoundException("Account not found: " + accountId));
+        accountService.checkOwnership(account);
+        return account;
     }
 }

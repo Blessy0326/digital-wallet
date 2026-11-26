@@ -50,7 +50,7 @@ public class AccountService {
                 .toList();
     }
 
-    private void checkOwnership(Account account) {
+    public void checkOwnership(Account account) {
         if (currentUserService.isAdmin()) {
             return;
         }
